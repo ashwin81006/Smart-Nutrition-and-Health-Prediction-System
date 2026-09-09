@@ -1,6 +1,6 @@
 # Smart Nutrition and Health Prediction System
 
-A web application built using Python, Flask, and Machine Learning to evaluate food healthiness, identify processed foods, and forecast user weight trends over time. This project was developed as a college-level machine learning and data science project.
+A web application built using Python, Flask, and Machine Learning to evaluate food healthiness, identify processed foods, and forecast user weight trends over time.
 
 ---
 
