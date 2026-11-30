@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block content %}
+
+<style>
+  .model-hero {
+    background: linear-gradient(135deg, #1a1040 0%, #0f172a 60%, #12273f 100%);
+    border: 1px solid #334155;
+    border-radius: 20px;
+    padding: 2rem 2.5rem;
+    margin-bottom: 2rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .model-hero::before {
+    content: ""; position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 70% 30%, rgba(99,102,241,.18) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .model-hero h1 { font-size: 2.2rem; font-weight: 900; margin: 0 0 0.5rem; }
+  .model-hero p { color: #94a3b8; margin: 0; font-size: 1rem; }
+
+  .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+  .metric-card {
+    background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 1.5rem; text-align: center;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .metric-card:hover { transform: translateY(-4px); border-color: #22c55e; }
+  .metric-icon { font-size: 2rem; margin-bottom: 0.5rem; }
+  .metric-value { font-size: 2.5rem; font-weight: 900; color: #22c55e; line-height: 1; }
+  .metric-label { color: #94a3b8; font-size: 0.85rem; margin-top: 0.5rem; text-transform: uppercase; letter-spacing: 0.05em; }
+
+  .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem; }
+  @media (max-width: 900px) { .charts-grid { grid-template-columns: 1fr; } }
+  .chart-card { background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 1rem; }
+  .chart-card.full-width { grid-column: 1 / -1; }
+
+  .report-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  .report-table th { text-align: left; color: #64748b; font-weight: 600; padding: 0.8rem 1rem; background: #0f172a; border-bottom: 2px solid #334155; }
+  .report-table td { color: #f1f5f9; padding: 0.8rem 1rem; border-bottom: 1px solid #1e293b; }
+  .report-table tr:hover td { background: #0f172a; }
+  .report-table .grade-row { font-weight: 700; }
+  .report-table .grade-row td { background: #1e293b; }
+
+  .section-title { font-size: 1.2rem; font-weight: 800; margin: 2rem 0 1rem; display: flex; align-items: center; gap: 0.5rem; }
+  .section-title span { font-size: 1.4rem; }
+
+  .model-info { background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 1.5rem; margin-bottom: 1.5rem; }
+  .model-info h3 { margin: 0 0 1rem; color: #f1f5f9; }
+  .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem; }
+  .info-item { display: flex; flex-direction: column; }
+  .info-label { color: #64748b; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .info-value { color: #f1f5f9; font-size: 1.1rem; font-weight: 600; margin-top: 0.2rem; }
+</style>
+
+<div class="model-hero">
+  <h1>🤖 Model Insights</h1>
+  <p>Performance metrics, feature importance, and prediction analysis for the Nutri-Score classifier.</p>
+</div>
+
+<div class="metrics-grid">
+  <div class="metric-card">
+    <div class="metric-icon">🎯</div>
+    <div class="metric-value">{{ (acc * 100)|round(1) }}%</div>
+    <div class="metric-label">Test Accuracy</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-icon">⚖️</div>
+    <div class="metric-value">{{ (f1 * 100)|round(1) }}%</div>
+    <div class="metric-label">Weighted F1-Score</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-icon">🌳</div>
+    <div class="metric-value">{{ n_trees }}</div>
+    <div class="metric-label">Trees in Forest</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-icon">📊</div>
+    <div class="metric-value">{{ feature_count }}</div>
+    <div class="metric-label">Features Used</div>
+  </div>
+</div>
+
+<div class="model-info">
+  <h3>📋 Model Configuration</h3>
+  <div class="info-grid">
+    <div class="info-item">
+      <span class="info-label">Algorithm</span>
+      <span class="info-value">Random Forest Classifier</span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">Max Depth</span>
+      <span class="info-value">18</span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">Min Samples Leaf</span>
+      <span class="info-value">4</span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">Class Weight</span>
+      <span class="info-value">Balanced</span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">Scaler</span>
+      <span class="info-value">StandardScaler</span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">Target Classes</span>
+      <span class="info-value">A, B, C, D, E</span>
+    </div>
+  </div>
+</div>
+
+<div class="charts-grid">
+  <div class="chart-card full-width">{{ plot_fi|safe }}</div>
+  <div class="chart-card">{{ plot_cm|safe }}</div>
+  <div class="chart-card">{{ plot_scatter|safe }}</div>
+</div>
+
+<div class="card">
+  <div class="section-title"><span>📊</span> Classification Report (Test Set)</div>
+  <div style="overflow-x: auto;">
+    <table class="report-table">
+      <thead>
+        <tr>
+          <th>Grade</th>
+          <th>Precision</th>
+          <th>Recall</th>
+          <th>F1-Score</th>
+          <th>Support</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in class_report %}
+        <tr class="grade-row">
+          <td>{{ row.index if row.index else loop.index0 }}</td>
+          <td>{{ row.precision }}</td>
+          <td>{{ row.recall }}</td>
+          <td>{{ row['f1-score'] }}</td>
+          <td>{{ row.support if row.support else '-' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}
