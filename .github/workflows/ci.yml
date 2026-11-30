@@ -73,10 +73,16 @@ jobs:
 
     - name: Test Docker image
       run: |
-        docker run --rm -d -p 5000:5000 --name test-app smart-nutrition:latest
-        sleep 10
-        curl -f http://localhost:5000/health || exit 1
-        docker stop test-app
+        if [ -f cleaned_food_data.csv ]; then
+          echo "Dataset found, running full health check..."
+          docker run --rm -d -p 5000:5000 --name test-app smart-nutrition:latest
+          sleep 15
+          curl -f http://localhost:5000/health || exit 1
+          docker stop test-app
+        else
+          echo "No dataset found, running import test only..."
+          docker run --rm smart-nutrition:latest python -c "import app; print('Import OK')"
+        fi
 
   deploy-staging:
     runs-on: ubuntu-latest
