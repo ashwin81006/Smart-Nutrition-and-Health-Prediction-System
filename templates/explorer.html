@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block content %}
+
+<style>
+  .explorer-hero {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+    border: 1px solid #334155;
+    border-radius: 20px;
+    padding: 2rem 2.5rem;
+    margin-bottom: 2rem;
+    text-align: center;
+  }
+  .explorer-hero h1 { font-size: 2.2rem; font-weight: 900; margin: 0 0 0.5rem; }
+  .explorer-hero p { color: #94a3b8; margin: 0; font-size: 1rem; }
+
+  .filter-bar {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  .filter-row { display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end; }
+  .filter-group { flex: 1; min-width: 180px; display: flex; flex-direction: column; }
+  .filter-group label {
+    font-size: 0.75rem; color: #94a3b8; margin-bottom: 0.3rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;
+  }
+  .filter-group select, .filter-group input {
+    background: #0f172a; border: 1px solid #334155; border-radius: 10px; color: #f1f5f9;
+    padding: 0.6rem 0.9rem; font-size: 0.95rem; width: 100%; box-sizing: border-box;
+  }
+  .filter-group select:focus, .filter-group input:focus { border-color: #22c55e; outline: none; }
+  .btn-filter {
+    background: linear-gradient(135deg, #22c55e, #16a34a); color: #fff; border: none;
+    border-radius: 12px; padding: 0.7rem 1.8rem; font-size: 0.95rem; font-weight: 700;
+    cursor: pointer; transition: opacity 0.2s, transform 0.15s; height: fit-content;
+  }
+  .btn-filter:hover { opacity: 0.9; transform: translateY(-2px); }
+
+  .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem; }
+  @media (max-width: 900px) { .charts-grid { grid-template-columns: 1fr; } }
+  .chart-card { background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 1rem; }
+  .chart-card.full-width { grid-column: 1 / -1; }
+
+  .table-card { background: #1e293b; border: 1px solid #334155; border-radius: 16px; overflow: hidden; }
+  .table-header { padding: 1rem 1.5rem; border-bottom: 1px solid #334155; font-weight: 700; color: #f1f5f9; }
+  .data-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  .data-table th { text-align: left; color: #64748b; font-weight: 600; padding: 0.6rem 1rem; background: #0f172a; border-bottom: 1px solid #334155; }
+  .data-table td { color: #f1f5f9; padding: 0.6rem 1rem; border-bottom: 1px solid #1e293b; }
+  .data-table tr:hover td { background: #0f172a; }
+  .grade-badge { padding: 2px 10px; border-radius: 20px; font-weight: 700; font-size: 0.75rem; display: inline-block; }
+  .processed-badge { padding: 2px 10px; border-radius: 20px; font-weight: 600; font-size: 0.7rem; display: inline-block; }
+  .processed-yes { background: #dc2626; color: #fff; }
+  .processed-no { background: #22c55e; color: #fff; }
+</style>
+
+<div class="explorer-hero">
+  <h1>🧭 Data Explorer</h1>
+  <p>Filter, visualize, and explore the food nutrition dataset with interactive charts and tables.</p>
+</div>
+
+<div class="filter-bar">
+  <form method="GET" id="filterForm">
+    <div class="filter-row">
+      <div class="filter-group">
+        <label>Grades</label>
+        <select name="grades" multiple size="5">
+          <option value="A" {% if 'A' in grades %}selected{% endif %}>A</option>
+          <option value="B" {% if 'B' in grades %}selected{% endif %}>B</option>
+          <option value="C" {% if 'C' in grades %}selected{% endif %}>C</option>
+          <option value="D" {% if 'D' in grades %}selected{% endif %}>D</option>
+          <option value="E" {% if 'E' in grades %}selected{% endif %}>E</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Processing Level</label>
+        <select name="processed">
+          <option value="All" {% if processed == 'All' %}selected{% endif %}>All</option>
+          <option value="Natural" {% if processed == 'Natural' %}selected{% endif %}>Natural / Minimally Processed</option>
+          <option value="Processed" {% if processed == 'Processed' %}selected{% endif %}>Ultra-Processed</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Max Energy (kJ/100g)</label>
+        <input type="number" name="max_energy" min="0" max="5000" step="100" value="{{ max_energy }}">
+      </div>
+      <button type="submit" class="btn-filter">🔍 Apply Filters</button>
+    </div>
+  </form>
+  <p style="margin-top: 1rem; color: #64748b; font-size: 0.9rem;">
+    Showing <strong>{{ total_products }}</strong> products matching current filters
+  </p>
+</div>
+
+<div class="charts-grid">
+  <div class="chart-card">{{ plot_v1|safe }}</div>
+  <div class="chart-card">{{ plot_v2|safe }}</div>
+  <div class="chart-card full-width">{{ plot_corr|safe }}</div>
+  <div class="chart-card full-width">{{ plot_scat|safe }}</div>
+</div>
+
+<div class="table-card">
+  <div class="table-header">📋 Product Data (first 200 rows)</div>
+  {% if table_data %}
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Product Name</th>
+        <th>Grade</th>
+        <th>Energy (kJ)</th>
+        <th>Fat (g)</th>
+        <th>Sugars (g)</th>
+        <th>Protein (g)</th>
+        <th>Salt (g)</th>
+        <th>Additives</th>
+        <th>Processed</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in table_data %}
+      <tr>
+        <td>{{ row.product_name[:60] }}</td>
+        <td><span class="grade-badge grade-{{ row.nutrition_grade_fr }}">{{ row.nutrition_grade_fr.upper() }}</span></td>
+        <td>{{ row.energy_100g|round(0) }}</td>
+        <td>{{ row.fat_100g|round(1) }}</td>
+        <td>{{ row.sugars_100g|round(1) }}</td>
+        <td>{{ row.proteins_100g|round(1) }}</td>
+        <td>{{ row.salt_100g|round(2) }}</td>
+        <td>{{ row.additives_n }}</td>
+        <td>
+          <span class="processed-badge {% if row.is_processed == 1 %}processed-yes{% else %}processed-no{% endif %}">
+            {% if row.is_processed == 1 %}🏭 Processed{% else %}🌿 Natural{% endif %}
+          </span>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div style="padding: 2rem; text-align: center; color: #64748b;">No products match the current filters.</div>
+  {% endif %}
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const select = document.querySelector('select[name="grades"]');
+    if (select) {
+      select.addEventListener('change', () => {
+        const form = document.getElementById('filterForm');
+        if (form) form.submit();
+      });
+    }
+  });
+</script>
+
+{% endblock %}
